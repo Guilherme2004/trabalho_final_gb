@@ -1,0 +1,3 @@
+"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E rm -f CMakeFiles\trabalho_final_gb.dir/objects.a
+C:\msys64\mingw64\bin\ar.exe cr CMakeFiles\trabalho_final_gb.dir/objects.a @CMakeFiles\trabalho_final_gb.dir\objects1.rsp
+C:\msys64\mingw64\bin\g++.exe -g -Wl,--whole-archive CMakeFiles\trabalho_final_gb.dir/objects.a -Wl,--no-whole-archive -o trabalho_final_gb.exe -Wl,--out-implib,libtrabalho_final_gb.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\trabalho_final_gb.dir\linklibs.rsp

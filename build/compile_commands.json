@@ -1,0 +1,12 @@
+[
+{
+  "directory": "C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/build",
+  "command": "C:\\msys64\\mingw64\\bin\\g++.exe -DGLFW_DLL  -g -Wall -Wextra -pedantic -std=c++17 -o CMakeFiles\\trabalho_final_gb.dir\\src\\game_iso.cpp.obj -c \"C:\\Users\\Guilherme\\OneDrive\\Área de Trabalho\\Unisinos\\GBCompG\\trabalho_final_gb\\src\\game_iso.cpp\"",
+  "file": "C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/src/game_iso.cpp"
+},
+{
+  "directory": "C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/build",
+  "command": "C:\\msys64\\mingw64\\bin\\g++.exe -DGLFW_DLL  -g -Wall -Wextra -pedantic -std=c++17 -w -o CMakeFiles\\trabalho_final_gb.dir\\src\\stb_image.cpp.obj -c \"C:\\Users\\Guilherme\\OneDrive\\Área de Trabalho\\Unisinos\\GBCompG\\trabalho_final_gb\\src\\stb_image.cpp\"",
+  "file": "C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/src/stb_image.cpp"
+}
+]

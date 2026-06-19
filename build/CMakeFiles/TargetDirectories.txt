@@ -1,0 +1,3 @@
+C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/build/CMakeFiles/trabalho_final_gb.dir
+C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/build/CMakeFiles/edit_cache.dir
+C:/Users/Guilherme/OneDrive/Área de Trabalho/Unisinos/GBCompG/trabalho_final_gb/build/CMakeFiles/rebuild_cache.dir

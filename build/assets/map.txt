@@ -1,0 +1,68 @@
+# ============================================================
+#  Configuracao do mapa isometrico (diamond) - 15x15
+#  Tudo que define o jogo esta neste arquivo:
+#   - quais tiles existem e se sao caminhaveis (TILESET)
+#   - o desenho do mapa (LAYOUT)
+#   - onde ficam os objetos: inicio, moedas, lava, objetivo (OBJECTS)
+#   - configuracao da spritesheet do personagem (SPRITE)
+# ============================================================
+
+WIDTH 15
+HEIGHT 15
+
+TILESET
+G 1 tiles/green.png   95 159 30    # grama  (caminhavel)
+P 1 tiles/brown.png  164 120 60    # caminho (caminhavel)
+W 0 tiles/blue.png    30  96 140   # agua   (bloqueado)
+R 0 tiles/purple.png  90  70 120   # rocha  (bloqueado)
+END
+
+ASSETS
+GOAL tiles/Top-Down Simple Summer_Prop - Flag.png
+LAVA tiles/red.png
+END
+
+LAYOUT
+GGGGGGGGGGGGGGG
+GPPPPPPPPPPPPPG
+GPGGGGWWWGGGGPG
+GPGGGGWWWGGGGPG
+GPGGRRGGGRRGGPG
+GPGGRGGGGGRGGPG
+GPGGGGGPGGGGGPG
+GPPPPPPPPPPPPPG
+GPGGGGGPGGGGGPG
+GPGGRGGGGGRGGPG
+GPGGRRGGGRRGGPG
+GPGGGGWWWGGGGPG
+GPGGGGWWWGGGGPG
+GPPPPPPPPPPPPPG
+GGGGGGGGGGGGGGG
+END
+
+OBJECTS
+START 7 7
+GOAL 0 14
+COIN 1 1
+COIN 1 13
+COIN 6 7
+COIN 8 7
+COIN 13 1
+COIN 13 13
+COIN 5 5
+COIN 5 9
+COIN 9 5
+COIN 9 9
+LAVA 4 7
+LAVA 10 7
+LAVA 7 3
+LAVA 7 11
+END
+
+SPRITE
+FILE tiles/Wraith_01_Moving Forward_###.png
+FRAMES 12
+DRAW_W 60
+DRAW_H 48
+FLIP_V 0
+END
