@@ -1,0 +1,3 @@
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/stb_image-subbuild/CMakeFiles/stb_image-populate.dir
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/stb_image-subbuild/CMakeFiles/edit_cache.dir
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/stb_image-subbuild/CMakeFiles/rebuild_cache.dir

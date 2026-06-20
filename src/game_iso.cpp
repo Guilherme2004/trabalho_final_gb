@@ -1,5 +1,5 @@
 // =====================================================================
-//  Jogo com Tilemap Isometrico (Diamond) - OpenGL / GLFW / GLEW
+//  Jogo com Tilemap Isometrico (Diamond) - OpenGL / GLFW / GLAD
 // ---------------------------------------------------------------------
 //  O jogador anda sobre um mapa isometrico (em losangos), coleta todas
 //  as moedas e evita a lava. O mapa, os objetos e o personagem sao
@@ -11,8 +11,7 @@
 //    PARTE 3 - Logica do jogo e loop principal (main).
 // =====================================================================
 
-#include <GL/glew.h>     // carrega as funcoes do OpenGL moderno
-#include <GLFW/glfw3.h>  // cria a janela e captura teclado
+#include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
@@ -32,6 +31,8 @@
 #include "TileMap.h"
 #include "DiamondView.h"
 
+using namespace std;
+
 // #####################################################################
 // ## PARTE 1 - MOTOR GRAFICO (OpenGL)                                 ##
 // ## imagens em memoria, texturas, shader e funcoes de desenho        ##
@@ -49,7 +50,7 @@ constexpr float FRAME_TIME   = 0.12f;   // segundos por quadro da animacao
 
 // Uma cor RGBA (cada canal de 0 a 255).
 struct Color {
-    std::uint8_t r, g, b, a;
+    uint8_t r, g, b, a;
 };
 
 // ---------------------------------------------------------------------
@@ -59,11 +60,11 @@ struct Color {
 struct Image {
     int width;
     int height;
-    std::vector<std::uint8_t> pixels;   // 4 bytes (R,G,B,A) por pixel
+    vector<uint8_t> pixels;   // 4 bytes (R,G,B,A) por pixel
 
     // Cria a imagem ja preenchida com uma cor (por padrao transparente).
     Image(int w, int h, Color fill = {0, 0, 0, 0})
-        : width(w), height(h), pixels(static_cast<std::size_t>(w * h * 4), 0) {
+        : width(w), height(h), pixels(static_cast<size_t>(w * h * 4), 0) {
         for (int y = 0; y < height; ++y)
             for (int x = 0; x < width; ++x) setPixel(x, y, fill);
     }
@@ -71,7 +72,7 @@ struct Image {
     // Pinta um unico pixel (ignora se estiver fora da imagem).
     void setPixel(int x, int y, Color c) {
         if (x < 0 || x >= width || y < 0 || y >= height) return;
-        const std::size_t i = static_cast<std::size_t>((y * width + x) * 4);
+        const size_t i = static_cast<size_t>((y * width + x) * 4);
         pixels[i + 0] = c.r;
         pixels[i + 1] = c.g;
         pixels[i + 2] = c.b;
@@ -124,7 +125,7 @@ struct Texture {
 };
 
 // Envia os pixels (RGBA) para a GPU e devolve a textura criada.
-Texture uploadTexture(int w, int h, const std::uint8_t* rgba) {
+Texture uploadTexture(int w, int h, const uint8_t* rgba) {
     Texture t;
     t.width = w;
     t.height = h;
@@ -145,27 +146,26 @@ Texture uploadTexture(const Image& img) {
     return uploadTexture(img.width, img.height, img.pixels.data());
 }
 
-std::string findAsset(const std::string& name);  // implementada mais abaixo
+string findAsset(const string& name);  // implementada mais abaixo
 
-// Troca a sequencia de '#' do padrao pelo numero do quadro com zeros a
-// esquerda. Ex.: ("heroi_###.png", 7) -> "heroi_007.png".
-std::string frameName(const std::string& pattern, int index) {
+// Troca a sequencia de '#' do padrao pelo numero do quadro.
+string frameName(const string& pattern, int index) {
     const auto p = pattern.find('#');
-    if (p == std::string::npos) return pattern;
+    if (p == string::npos) return pattern;
     auto q = p;
     while (q < pattern.size() && pattern[q] == '#') ++q;
-    std::ostringstream os;
-    os << std::setw(static_cast<int>(q - p)) << std::setfill('0') << index;
+    ostringstream os;
+    os << setw(static_cast<int>(q - p)) << setfill('0') << index;
     return pattern.substr(0, p) + os.str() + pattern.substr(q);
 }
 
-// Carrega uma imagem de assets/ via stb_image. Lança erro se não encontrada.
-Texture loadTexture(const std::string& relName) {
-    const std::string path = findAsset(relName);
+// Carrega uma imagem de assets/ via stb_image.
+Texture loadTexture(const string& relName) {
+    const string path = findAsset(relName);
     int w = 0, h = 0, n = 0;
     unsigned char* data = stbi_load(path.c_str(), &w, &h, &n, 4);
     if (!data)
-        throw std::runtime_error("Textura nao encontrada: " + path);
+        throw runtime_error("Textura nao encontrada: " + path);
     Texture t = uploadTexture(w, h, data);
     stbi_image_free(data);
     return t;
@@ -178,14 +178,14 @@ class Keys {
 public:
     void set(int key, bool pressed) {   // marca tecla apertada/solta
         if (key >= 0 && key < static_cast<int>(state.size()))
-            state[static_cast<std::size_t>(key)] = pressed;
+            state[static_cast<size_t>(key)] = pressed;
     }
     bool down(int key) const {          // a tecla esta apertada agora?
         return key >= 0 && key < static_cast<int>(state.size()) &&
-               state[static_cast<std::size_t>(key)];
+               state[static_cast<size_t>(key)];
     }
 private:
-    std::array<bool, 512> state{};
+    array<bool, 512> state{};
 };
 
 Keys gKeys;                  // estado global do teclado
@@ -204,10 +204,10 @@ GLuint compileShader(GLenum type, const char* src) {
     if (ok != GL_TRUE) {
         GLint len = 0;
         glGetShaderiv(s, GL_INFO_LOG_LENGTH, &len);
-        std::string log(static_cast<std::size_t>(len), '\0');
+        string log(static_cast<size_t>(len), '\0');
         glGetShaderInfoLog(s, len, nullptr, log.data());
         glDeleteShader(s);
-        throw std::runtime_error("Erro ao compilar shader: " + log);
+        throw runtime_error("Erro ao compilar shader: " + log);
     }
     return s;
 }
@@ -226,10 +226,10 @@ GLuint createProgram(const char* vs, const char* fs) {
     if (ok != GL_TRUE) {
         GLint len = 0;
         glGetProgramiv(p, GL_INFO_LOG_LENGTH, &len);
-        std::string log(static_cast<std::size_t>(len), '\0');
+        string log(static_cast<size_t>(len), '\0');
         glGetProgramInfoLog(p, len, nullptr, log.data());
         glDeleteProgram(p);
-        throw std::runtime_error("Erro ao linkar programa: " + log);
+        throw runtime_error("Erro ao linkar programa: " + log);
     }
     return p;
 }
@@ -267,7 +267,7 @@ public:
         draw(rectVao, tex, cx, cy, w, h, false, 0.0f, 0.0f, 1.0f, 1.0f, tintR, tintG, tintB, opacity);
     }
 
-    // Desenha um tile em forma de losango 
+    // Desenha um tile em forma de losango
     void drawDiamond(const Texture& tex, float cx, float cy, float w, float h,
                      float tintR = 1, float tintG = 1, float tintB = 1, float opacity = 1) const {
         draw(diamondVao, tex, cx, cy, w, h, false, 0.0f, 0.0f, 1.0f, 1.0f, tintR, tintG, tintB, opacity);
@@ -308,7 +308,7 @@ private:
         glDrawArrays(GL_TRIANGLES, 0, 6);
     }
 
-    GLuint makeMesh(const float* verts, std::size_t bytes) {
+    GLuint makeMesh(const float* verts, size_t bytes) {
         GLuint vao, vbo;
         glGenVertexArrays(1, &vao);
         glGenBuffers(1, &vbo);
@@ -409,11 +409,11 @@ void main() {
 
 // Procura um arquivo dentro de "assets/" testando alguns caminhos
 // (a pasta pode estar ao lado do .exe ou um/dois niveis acima).
-std::string findAsset(const std::string& name) {
+string findAsset(const string& name) {
     const char* prefixes[] = {"assets/", "../assets/", "../../assets/", ""};
     for (const char* p : prefixes) {
-        std::string path = std::string(p) + name;
-        std::ifstream f(path.c_str());
+        string path = string(p) + name;
+        ifstream f(path.c_str());
         if (f.good()) return path;
     }
     return "assets/" + name;
@@ -425,8 +425,8 @@ std::string findAsset(const std::string& name) {
 
 // Um tipo de tile: se da pra andar nele e qual imagem usar.
 struct TileType {
-    bool        walkable = true;
-    std::string texFile;   // imagem do tile (losango)
+    bool   walkable = true;
+    string texFile;   // imagem do tile (losango)
 };
 
 // Uma moeda no mapa (posicao e se ja foi coletada).
@@ -437,34 +437,34 @@ struct Coin {
 
 // Tudo o que o arquivo map.txt define.
 struct GameConfig {
-    int width = 0;                            // largura do mapa (em tiles)
-    int height = 0;                           // altura  do mapa (em tiles)
-    std::vector<TileType> tileTypes;          // tipos de tile (TILESET)
-    std::unordered_map<char, int> symbolToId; // simbolo do mapa -> indice do tipo
-    std::vector<int> layout;                  // o desenho do mapa (LAYOUT)
+    int width = 0;                       // largura do mapa (em tiles)
+    int height = 0;                      // altura  do mapa (em tiles)
+    vector<TileType> tileTypes;          // tipos de tile (TILESET)
+    unordered_map<char, int> symbolToId; // simbolo do mapa -> indice do tipo
+    vector<int> layout;                  // o desenho do mapa (LAYOUT)
 
-    int startRow = 0, startCol = 0;           // onde o jogador comeca
+    int startRow = 0, startCol = 0;      // onde o jogador comeca
     bool hasGoal = false;
-    int goalRow = 0, goalCol = 0;             // tile do objetivo (bandeira)
-    std::vector<Coin> coins;                  // moedas a coletar
-    std::vector<std::pair<int, int>> lava;    // tiles de lava (perigo)
+    int goalRow = 0, goalCol = 0;        // tile do objetivo (bandeira)
+    vector<Coin> coins;                  // moedas a coletar
+    vector<pair<int, int>> lava;         // tiles de lava (perigo)
 
     // imagens dos objetos
-    std::string goalFile = "tiles/Top-Down Simple Summer_Prop - Flag.png"; // objetivo
-    std::string lavaFile = "tiles/red.png";                                 // lava
+    string goalFile = "tiles/Top-Down Simple Summer_Prop - Flag.png"; // objetivo
+    string lavaFile = "tiles/red.png";                                 // lava
 
     // configuracao do personagem (SPRITE)
-    std::string spriteFile = "character.png";
-    int spriteCols = 4, spriteRows = 4;       // grade da spritesheet
-    int spriteFrameCount = 0;                 // >0: sequencia de arquivos
-    float drawW = 48.0f, drawH = 64.0f;       // tamanho na tela
+    string spriteFile = "character.png";
+    int spriteCols = 4, spriteRows = 4;  // grade da spritesheet
+    int spriteFrameCount = 0;            // >0: sequencia de arquivos
+    float drawW = 48.0f, drawH = 64.0f;  // tamanho na tela
     bool flipV = false;
 };
 
 // Remove espacos em branco do inicio e do fim de um texto.
-static std::string trim(const std::string& s) {
+static string trim(const string& s) {
     const auto a = s.find_first_not_of(" \t\r\n");
-    if (a == std::string::npos) return "";
+    if (a == string::npos) return "";
     const auto b = s.find_last_not_of(" \t\r\n");
     return s.substr(a, b - a + 1);
 }
@@ -472,25 +472,25 @@ static std::string trim(const std::string& s) {
 // Le o arquivo map.txt linha por linha. O arquivo e dividido em secoes
 // (TILESET, LAYOUT, OBJECTS, SPRITE, ASSETS); guardamos em qual secao
 // estamos e interpretamos cada linha de acordo.
-GameConfig parseConfig(const std::string& path) {
-    std::ifstream file(path);
+GameConfig parseConfig(const string& path) {
+    ifstream file(path);
     if (!file.good())
-        throw std::runtime_error("Nao foi possivel abrir o mapa: " + path);
+        throw runtime_error("Nao foi possivel abrir o mapa: " + path);
 
     GameConfig cfg;
     enum Section { NONE, TILESET, LAYOUT, OBJECTS, SPRITE, ASSETS } sec = NONE;
-    std::vector<std::string> layoutRows;  // linhas do desenho do mapa
+    vector<string> layoutRows;  // linhas do desenho do mapa
 
-    std::string raw;
-    while (std::getline(file, raw)) {
+    string raw;
+    while (getline(file, raw)) {
         // remove comentário: '#' no início da linha ou precedido por espaço
-        for (std::size_t i = 0; i < raw.size(); ++i) {
+        for (size_t i = 0; i < raw.size(); ++i) {
             if (raw[i] == '#' && (i == 0 || raw[i - 1] == ' ' || raw[i - 1] == '\t')) {
                 raw = raw.substr(0, i);
                 break;
             }
         }
-        const std::string line = trim(raw);
+        const string line = trim(raw);
         if (line.empty()) continue;
 
         if (sec == LAYOUT && line != "END") {
@@ -498,8 +498,8 @@ GameConfig parseConfig(const std::string& path) {
             continue;
         }
 
-        std::istringstream ss(line);
-        std::string tok;
+        istringstream ss(line);
+        string tok;
         ss >> tok;   // primeira palavra da linha (comando ou nome de secao)
 
         if (tok == "WIDTH")        { ss >> cfg.width; }
@@ -512,8 +512,8 @@ GameConfig parseConfig(const std::string& path) {
         else if (tok == "END")     { sec = NONE; }
         else if (sec == ASSETS) {
             // resto da linha = nome do arquivo
-            std::string rest;
-            std::getline(ss, rest);
+            string rest;
+            getline(ss, rest);
             rest = trim(rest);
             if (tok == "GOAL")      cfg.goalFile = rest;
             else if (tok == "LAVA") cfg.lavaFile = rest;
@@ -536,7 +536,7 @@ GameConfig parseConfig(const std::string& path) {
             else if (tok == "LAVA")  { cfg.lava.push_back({r, c}); }
         }
         else if (sec == SPRITE) {
-            if (tok == "FILE")        { std::string rest; std::getline(ss, rest); cfg.spriteFile = trim(rest); }
+            if (tok == "FILE")        { string rest; getline(ss, rest); cfg.spriteFile = trim(rest); }
             else if (tok == "COLS")   { ss >> cfg.spriteCols; }
             else if (tok == "ROWS")   { ss >> cfg.spriteRows; }
             else if (tok == "FRAMES") { ss >> cfg.spriteFrameCount; }
@@ -549,25 +549,25 @@ GameConfig parseConfig(const std::string& path) {
     // confere se o desenho do mapa bate com WIDTH x HEIGHT e converte
     // cada simbolo (ex.: 'G', 'W') no indice do tipo de tile.
     if (cfg.width <= 0 || cfg.height <= 0)
-        throw std::runtime_error("WIDTH/HEIGHT invalidos no mapa.");
+        throw runtime_error("WIDTH/HEIGHT invalidos no mapa.");
     if (static_cast<int>(layoutRows.size()) != cfg.height)
-        throw std::runtime_error("LAYOUT tem " + std::to_string(layoutRows.size()) +
-                                 " linhas, esperado " + std::to_string(cfg.height) + ".");
+        throw runtime_error("LAYOUT tem " + to_string(layoutRows.size()) +
+                            " linhas, esperado " + to_string(cfg.height) + ".");
 
-    cfg.layout.resize(static_cast<std::size_t>(cfg.width * cfg.height));
+    cfg.layout.resize(static_cast<size_t>(cfg.width * cfg.height));
     for (int r = 0; r < cfg.height; ++r) {
-        const std::string& row = layoutRows[static_cast<std::size_t>(r)];
+        const string& row = layoutRows[static_cast<size_t>(r)];
         if (static_cast<int>(row.size()) != cfg.width)
-            throw std::runtime_error("Linha " + std::to_string(r) + " do LAYOUT tem largura " +
-                                     std::to_string(row.size()) + ", esperado " +
-                                     std::to_string(cfg.width) + ".");
+            throw runtime_error("Linha " + to_string(r) + " do LAYOUT tem largura " +
+                                to_string(row.size()) + ", esperado " +
+                                to_string(cfg.width) + ".");
         for (int c = 0; c < cfg.width; ++c) {
-            const char symbol = row[static_cast<std::size_t>(c)];
+            const char symbol = row[static_cast<size_t>(c)];
             const auto it = cfg.symbolToId.find(symbol);
             if (it == cfg.symbolToId.end())
-                throw std::runtime_error(std::string("Simbolo desconhecido no LAYOUT: '") +
-                                         symbol + "' (defina-o no TILESET).");
-            cfg.layout[static_cast<std::size_t>(r * cfg.width + c)] = it->second;
+                throw runtime_error(string("Simbolo desconhecido no LAYOUT: '") +
+                                    symbol + "' (defina-o no TILESET).");
+            cfg.layout[static_cast<size_t>(r * cfg.width + c)] = it->second;
         }
     }
     return cfg;
@@ -597,7 +597,7 @@ struct Game {
     TileMap tilemap;    // grade de tiles (classe auxiliar)
     DiamondView view;   // converte (linha,coluna) <-> posicao na tela
 
-    std::vector<Coin> coins;       // moedas (com o estado "coletada")
+    vector<Coin> coins;            // moedas (com o estado "coletada")
 
     // --- personagem ---
     int col = 0, row = 0;          // tile onde esta
@@ -670,7 +670,7 @@ struct Game {
     bool walkable(int c, int r) const {
         if (!inBounds(c, r)) return false;
         const int id = tileAt(c, r);
-        return cfg.tileTypes[static_cast<std::size_t>(id)].walkable;
+        return cfg.tileTypes[static_cast<size_t>(id)].walkable;
     }
 
 };
@@ -762,7 +762,7 @@ void resolveArrival(Game& g) {
 // Atualiza o jogo a cada quadro: avanca o passo e a animacao, ou comeca
 // um novo passo se uma tecla estiver pressionada. dt = tempo desde o ultimo quadro.
 void updateGame(Game& g, float dt) {
-    if (g.deathFlash > 0.0f) g.deathFlash = std::max(0.0f, g.deathFlash - dt * 2.0f);
+    if (g.deathFlash > 0.0f) g.deathFlash = max(0.0f, g.deathFlash - dt * 2.0f);
 
     if (g.state != GameState::Playing) {
         if (gRestartPressed) { g.reset(); gRestartPressed = false; }
@@ -787,7 +787,7 @@ void updateGame(Game& g, float dt) {
         g.frameTimer += dt;
         if (g.frameTimer >= FRAME_TIME) {
             g.frameTimer -= FRAME_TIME;
-            g.frame = (g.frame + 1) % std::max(1, animLen);
+            g.frame = (g.frame + 1) % max(1, animLen);
         }
     } else if (g.state == GameState::Playing) {
         tryStartMove(g);
@@ -810,9 +810,9 @@ static void drawBillboard(const Renderer& rnd, const Texture& tex, float sx, flo
 
 // Desenha o mapa e tudo que esta nele, na ordem certa (de tras pra frente).
 void renderGame(const Renderer& rnd, const Game& g,
-                const std::vector<Texture>& tileTex,
+                const vector<Texture>& tileTex,
                 const Texture& coinTex, const Texture& lavaTex, const Texture& goalTex,
-                const Texture& sprite, const std::vector<Texture>& spriteFrames) {
+                const Texture& sprite, const vector<Texture>& spriteFrames) {
     // 1) tiles, do fundo para a frente (soma linha+coluna define a ordem)
     for (int sum = 0; sum <= g.cfg.width + g.cfg.height - 2; ++sum) {
         for (int r = 0; r < g.cfg.height; ++r) {
@@ -821,18 +821,18 @@ void renderGame(const Renderer& rnd, const Game& g,
             float sx, sy;
             g.tileCenter(c, r, sx, sy);
             const int id = g.tileAt(c, r);
-            rnd.drawDiamond(tileTex[static_cast<std::size_t>(id)], sx, sy, TILE_W, TILE_H);
+            rnd.drawDiamond(tileTex[static_cast<size_t>(id)], sx, sy, TILE_W, TILE_H);
         }
     }
 
-    // 2) lava 
+    // 2) lava
     for (const auto& l : g.cfg.lava) {
         float sx, sy;
         g.tileCenter(l.second, l.first, sx, sy);
         rnd.drawDiamond(lavaTex, sx, sy, TILE_W, TILE_H);
     }
 
-    // 3) objetivo 
+    // 3) objetivo
     if (g.cfg.hasGoal) {
         float sx, sy;
         g.tileCenter(g.cfg.goalCol, g.cfg.goalRow, sx, sy);
@@ -847,13 +847,13 @@ void renderGame(const Renderer& rnd, const Game& g,
         rnd.drawQuad(coinTex, sx, sy - 8.0f, 20.0f, 20.0f);
     }
 
-    // 5) personagem 
+    // 5) personagem
     const float px = g.curX;
     const float py = g.curY - g.cfg.drawH * 0.5f + TILE_H * 0.25f;
     if (!spriteFrames.empty()) {
         // sequência de arquivos: cada quadro é uma textura inteira
         const int f = g.frame % static_cast<int>(spriteFrames.size());
-        rnd.drawSprite(spriteFrames[static_cast<std::size_t>(f)], px, py,
+        rnd.drawSprite(spriteFrames[static_cast<size_t>(f)], px, py,
                        g.cfg.drawW, g.cfg.drawH, g.flipH, 0, 0, 1, 1, g.cfg.flipV);
     } else {
         // spritesheet em grade
@@ -909,10 +909,10 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int) {
 void framebufferSizeCallback(GLFWwindow*, int width, int height) {
     const float target = float(WORLD_WIDTH) / float(WORLD_HEIGHT);
     int vw = width;
-    int vh = static_cast<int>(std::round(width / target));
+    int vh = static_cast<int>(round(width / target));
     if (vh > height) {
         vh = height;
-        vw = static_cast<int>(std::round(height * target));
+        vw = static_cast<int>(round(height * target));
     }
     glViewport((width - vw) / 2, (height - vh) / 2, vw, vh);
 }
@@ -923,7 +923,7 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height) {
 int main() {
     try {
         // 1) inicia a biblioteca de janela e pede um contexto OpenGL 3.3
-        if (!glfwInit()) throw std::runtime_error("Falha ao iniciar GLFW.");
+        if (!glfwInit()) throw runtime_error("Falha ao iniciar GLFW.");
 
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -932,18 +932,17 @@ int main() {
 
         GLFWwindow* window =
             glfwCreateWindow(WORLD_WIDTH, WORLD_HEIGHT, "Tilemap Isometrico - Diamond", nullptr, nullptr);
-        if (!window) { glfwTerminate(); throw std::runtime_error("Falha ao criar janela."); }
+        if (!window) { glfwTerminate(); throw runtime_error("Falha ao criar janela."); }
 
         glfwMakeContextCurrent(window);
         glfwSetKeyCallback(window, keyCallback);
         glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
         glfwSwapInterval(1);
 
-        glewExperimental = GL_TRUE;
-        if (glewInit() != GLEW_OK) {
+        if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
             glfwDestroyWindow(window);
             glfwTerminate();
-            throw std::runtime_error("Falha ao iniciar GLEW.");
+            throw runtime_error("Falha ao iniciar GLAD.");
         }
 
         // liga a transparencia (para os PNGs com fundo transparente)
@@ -955,16 +954,16 @@ int main() {
         framebufferSizeCallback(window, fbW, fbH);
 
         // 2) le o arquivo de mapa e monta o estado do jogo
-        const std::string mapPath = findAsset("map.txt");
+        const string mapPath = findAsset("map.txt");
         GameConfig cfg = parseConfig(mapPath);
-        std::cout << "Mapa carregado: " << mapPath << " (" << cfg.width << "x" << cfg.height
-                  << ", " << cfg.coins.size() << " moedas)\n";
+        cout << "Mapa carregado: " << mapPath << " (" << cfg.width << "x" << cfg.height
+             << ", " << cfg.coins.size() << " moedas)\n";
 
         Renderer renderer;
         Game game(cfg);
 
         // texturas de tile (losango) carregadas dos PNGs
-        std::vector<Texture> tileTex;
+        vector<Texture> tileTex;
         tileTex.reserve(cfg.tileTypes.size());
         for (const TileType& t : cfg.tileTypes)
             tileTex.push_back(loadTexture(t.texFile));
@@ -978,35 +977,35 @@ int main() {
 
         // personagem: ou uma sequencia de imagens (FRAMES) ou uma spritesheet
         Texture sprite;
-        std::vector<Texture> spriteFrames;
+        vector<Texture> spriteFrames;
         if (cfg.spriteFrameCount > 0) {
             // carrega cada quadro (ex.: ..._000.png, ..._001.png, ...)
             for (int i = 0; i < cfg.spriteFrameCount; ++i)
                 spriteFrames.push_back(loadTexture(frameName(cfg.spriteFile, i)));
-            std::cout << "Personagem: " << spriteFrames.size() << " quadros de '"
-                      << cfg.spriteFile << "'\n";
+            cout << "Personagem: " << spriteFrames.size() << " quadros de '"
+                 << cfg.spriteFile << "'\n";
         } else {
             sprite = loadTexture(cfg.spriteFile);
-            std::cout << "Spritesheet: " << findAsset(cfg.spriteFile) << "\n";
+            cout << "Spritesheet: " << findAsset(cfg.spriteFile) << "\n";
         }
 
-        std::cout << "Controles: WASD/setas = mover (8 direcoes) | R = reiniciar | ESC = sair\n";
+        cout << "Controles: WASD/setas = mover (8 direcoes) | R = reiniciar | ESC = sair\n";
 
         // 3) LOOP PRINCIPAL: repete ate fechar a janela
         double last = glfwGetTime();
-        std::string lastTitle;
+        string lastTitle;
         while (!glfwWindowShouldClose(window)) {
             const double now = glfwGetTime();
-            const float dt = std::min(float(now - last), 0.05f); // tempo do quadro
+            const float dt = min(float(now - last), 0.05f); // tempo do quadro
             last = now;
 
             glfwPollEvents();        // processa teclado/janela
             updateGame(game, dt);    // atualiza a logica do jogo
 
             // HUD
-            std::string title = "Tilemap Isometrico  |  Moedas " +
-                                 std::to_string(game.collected) + "/" +
-                                 std::to_string(game.totalCoins);
+            string title = "Tilemap Isometrico  |  Moedas " +
+                           to_string(game.collected) + "/" +
+                           to_string(game.totalCoins);
             if (game.state == GameState::Won)  title += "  |  VITORIA! (R reinicia)";
             if (game.state == GameState::Dead) title += "  |  MORREU na lava! (R reinicia)";
             if (title != lastTitle) { glfwSetWindowTitle(window, title.c_str()); lastTitle = title; }
@@ -1025,8 +1024,8 @@ int main() {
         glfwDestroyWindow(window);
         glfwTerminate();
         return 0;
-    } catch (const std::exception& e) {
-        std::cerr << "Erro: " << e.what() << '\n';
+    } catch (const exception& e) {
+        cerr << "Erro: " << e.what() << '\n';
         glfwTerminate();
         return 1;
     }

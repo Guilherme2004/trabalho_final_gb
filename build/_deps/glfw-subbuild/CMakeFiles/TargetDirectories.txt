@@ -1,0 +1,3 @@
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-subbuild/CMakeFiles/glfw-populate.dir
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-subbuild/CMakeFiles/edit_cache.dir
+C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-subbuild/CMakeFiles/rebuild_cache.dir

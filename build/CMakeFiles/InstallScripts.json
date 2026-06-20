@@ -1,0 +1,12 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/cmake_install.cmake",
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-build/cmake_install.cmake",
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-build/src/cmake_install.cmake",
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glfw-build/docs/cmake_install.cmake",
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glm-build/cmake_install.cmake",
+		"C:/Users/GuilhermeRosa8/Desktop/trabalho_final_gb/build/_deps/glm-build/glm/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
